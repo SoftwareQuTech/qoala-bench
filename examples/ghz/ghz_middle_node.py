@@ -2,14 +2,12 @@ import argparse
 
 from euqalyptus import QoalaProgram
 from euqalyptus.operations import Remote
+from euqalyptus.operations.branching import if_cond, if_eq
+from euqalyptus.operations.communication import recv_int, send_int
+from euqalyptus.operations.control_flow import return_results
 from euqalyptus.types.classical import Int, ScopedVar
 from euqalyptus.types.quantum import Entangle, ScopedQubit
-from euqalyptus.operations.control_flow import return_results
-from euqalyptus.operations.communication import send_int, recv_int
-from euqalyptus.operations.branching import (
-    if_cond,
-    if_eq,
-)
+
 
 @QoalaProgram
 def ghz_middle_node(prev_node: str, next_node: str):
@@ -26,7 +24,7 @@ def ghz_middle_node(prev_node: str, next_node: str):
         with branch_true:
             scoped_q0.X()
             branch_true.yield_value(scoped_q0)
-    
+
     int_m = q1.measure()
     int_next_c = Int(0)
 
@@ -36,7 +34,7 @@ def ghz_middle_node(prev_node: str, next_node: str):
             tmp = scoped_next_c + 1
             scoped_next_c.assign(tmp)
             branch_true.yield_value(scoped_next_c)
-    
+
     send_int(next_remote, scoped_next_c)
 
     meas = q0.measure()
@@ -45,14 +43,16 @@ def ghz_middle_node(prev_node: str, next_node: str):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--prev-node", type=str,
-                        help="the name of the previous node",
-                        default="Alice")
-    parser.add_argument("--next-node", type=str,
-                        help="the name of the next node",
-                        default="Charlie")
-    
+    parser.add_argument(
+        "--prev-node", type=str, help="the name of the previous node", default="Alice"
+    )
+    parser.add_argument(
+        "--next-node", type=str, help="the name of the next node", default="Charlie"
+    )
+
     args = parser.parse_args()
 
-    _, middle_node_hir_module = ghz_middle_node.compile(args.prev_node, args.next_node, singular_comm_ops=True)
+    _, middle_node_hir_module = ghz_middle_node.compile(
+        args.prev_node, args.next_node, singular_comm_ops=True
+    )
     print(str(middle_node_hir_module))

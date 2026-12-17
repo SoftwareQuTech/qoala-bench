@@ -5,8 +5,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import numpy as np
-
 from qoala.util.runner import AppResult
+
 from qoala_bench.analyzers.base import AnalyzeResult, DataAnalyzer
 from qoala_bench.registry import register_analyzer
 from qoala_bench.utils import load_all_results_from_directory
@@ -33,9 +33,7 @@ class GhzCorrelationAnalyzer(DataAnalyzer):
         The other metric is also reported in the summary for cross-check.
     """
 
-    def analyze(
-        self, dataset_dirs: List[str], params: Dict[str, Any]
-    ) -> AnalyzeResult:
+    def analyze(self, dataset_dirs: List[str], params: Dict[str, Any]) -> AnalyzeResult:
         node_filter: Optional[List[str]] = params.get("nodes")
         require_value: Optional[int] = params.get("require_value")
         mode: str = params.get("mode", "all_equal")
@@ -57,9 +55,7 @@ class GhzCorrelationAnalyzer(DataAnalyzer):
                 label = task_dir.name
                 app_results = load_all_results_from_directory(str(task_dir))
 
-                rows = self._extract_rows(
-                    app_results, node_filter=node_filter
-                )
+                rows = self._extract_rows(app_results, node_filter=node_filter)
                 summary = self._summarize(rows, require_value, mode)
                 summary["task"] = label
                 summary["dataset"] = Path(dataset_dir).name
@@ -224,17 +220,13 @@ class GhzCorrelationAnalyzer(DataAnalyzer):
             writer.writerow(["correlated", "duration", *node_names])
             for r in rows:
                 if r["missing"]:
-                    writer.writerow(
-                        ["", r["duration"], *["" for _ in node_names]]
-                    )
+                    writer.writerow(["", r["duration"], *["" for _ in node_names]])
                     continue
                 vals = [r["outcomes"].get(n, "") for n in node_names]
                 all_eq = all(v == vals[0] for v in vals)
                 writer.writerow([int(all_eq), r["duration"], *vals])
 
-    def _write_summary_csv(
-        self, path: Path, rows: List[Dict[str, Any]]
-    ) -> None:
+    def _write_summary_csv(self, path: Path, rows: List[Dict[str, Any]]) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         flat: List[Dict[str, Any]] = []
         for r in rows:

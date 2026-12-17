@@ -2,10 +2,10 @@ import argparse
 
 from euqalyptus import QoalaProgram
 from euqalyptus.operations import Remote
-from euqalyptus.types.quantum import Entangle, ScopedQubit
-from euqalyptus.operations.control_flow import return_results
-from euqalyptus.operations.communication import recv_int
 from euqalyptus.operations.branching import if_eq
+from euqalyptus.operations.communication import recv_int
+from euqalyptus.operations.control_flow import return_results
+from euqalyptus.types.quantum import Entangle, ScopedQubit
 
 
 @QoalaProgram
@@ -26,11 +26,13 @@ def ghz_end_node(prev_node: str):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--prev-node", type=str,
-                    help="the name of the previous node",
-                    default="Bob")
-    
+    parser.add_argument(
+        "--prev-node", type=str, help="the name of the previous node", default="Bob"
+    )
+
     args = parser.parse_args()
 
-    _, end_node_hir_module = ghz_end_node.compile(args.prev_node, singular_comm_ops=True)
+    _, end_node_hir_module = ghz_end_node.compile(
+        args.prev_node, singular_comm_ops=True
+    )
     print(str(end_node_hir_module))
