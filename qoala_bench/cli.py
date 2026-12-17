@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 
 # Ensure implementations are imported so decorators run
+import qoala_bench.analyzers.ghz  # noqa: F401
 import qoala_bench.analyzers.noop  # noqa: F401
 import qoala_bench.analyzers.simple  # noqa: F401
 import qoala_bench.generators.compare  # noqa: F401

@@ -1,0 +1,136 @@
+version: 1
+
+name: "ghz-compile-and-compare"
+author: "Anonymous"
+metadata:
+  tags: ["example", "ghz", "compilator", "compare"]
+  notes: "Compile Alice/Bob/Charlie GHZ chain, run optimizer passes, translate from unoptimized vs optimized, compare simulation."
+
+params:
+  config_path: "examples/configs/perfect.json"
+
+  # Order matters: it defines node IDs (0,1,2,...) and the auto-generated
+  # peer-id inputs ({other_node_name}_id) handed to each program.
+  nodes:
+  - node_name: Alice
+    num_qubits: 1
+    inputs: {}
+
+  - node_name: Bob
+    num_qubits: 2
+    inputs: {}
+
+  - node_name: Charlie
+    num_qubits: 1
+    inputs: {}
+
+  qstate_formalism: "DM"
+
+execution:
+  iterations: 100
+  cpu_count: 8
+  on_failure: "stop"
+  store_logs: false
+  log_level: "INFO"
+
+pipeline:
+  compilator:
+    enabled: true
+    artifact_subdir: "compilator"
+    repeats: 1
+    on_failure: "stop"
+
+    python:
+      workdir: "."
+      venv_python: null
+      extra_sys_path: []
+
+    variables:
+      singular_comm_ops: true
+
+    python_sources:
+      - name: "Alice"
+        source_file: "ghz_start_node.py"
+        function: "ghz_start_node"
+        method: "compile"
+        method_args: ["Bob"]
+        method_kwargs:
+          singular_comm_ops: "{var:singular_comm_ops}"
+        result_tuple_index: 1
+        output_file: "{source_name}.hir.mlir"
+
+      - name: "Bob"
+        source_file: "ghz_middle_node.py"
+        function: "ghz_middle_node"
+        method: "compile"
+        method_args: ["Alice", "Charlie"]
+        method_kwargs:
+          singular_comm_ops: "{var:singular_comm_ops}"
+        result_tuple_index: 1
+        output_file: "{source_name}.hir.mlir"
+
+      - name: "Charlie"
+        source_file: "ghz_end_node.py"
+        function: "ghz_end_node"
+        method: "compile"
+        method_args: ["Bob"]
+        method_kwargs:
+          singular_comm_ops: "{var:singular_comm_ops}"
+        result_tuple_index: 1
+        output_file: "{source_name}.hir.mlir"
+
+    tools:
+      optimizer:
+        bin: "/home/spoukke/workspaces/tudelft/qoala-mlir/build/bin/qoala-opt"
+        base_flags: []
+
+      translator:
+        bin: "/home/spoukke/workspaces/tudelft/qoala-mlir/build/bin/qoala-translate"
+        base_flags: []
+        flags: []
+
+    variants:
+      - name: "ghz"
+        optimizer_passes:
+          - name: "step1_hir_to_mir"
+            flags: ["--lower-qoala-hir-to-mir"]
+            output_file: "{source_name}.1.mir.mlir"
+
+          - name: "step2_mir_to_lir"
+            flags: ["--lower-qoala-mir-to-lir"]
+            output_file: "{source_name}.2.lir.mlir"
+
+          - name: "step4_opt"
+            flags: ["--qoalahost-reorder-blocks"]
+            output_file: "{source_name}.4.opt.lir.mlir"
+
+        program_variants:
+          - name: "unoptimized"
+            input_pass: "step2_mir_to_lir"
+            flags: ["--mlir-to-iqoala"]
+            output_file: "{source_name}.unoptimized.iqoala"
+
+          - name: "optimized"
+            input_pass: "step4_opt"
+            flags: ["--mlir-to-iqoala"]
+            output_file: "{source_name}.optimized.iqoala"
+
+  generator:
+    type: "compare"
+    params:
+      programs:
+        - label: "unoptimized"
+          program_variant: "unoptimized"
+        - label: "optimized"
+          program_variant: "optimized"
+
+  analyzer:
+    type: "simple"
+    params:
+      # GHZ: all three measurements should be correlated (all 0 or all 1).
+      # We check Charlie's outcome against 0 — with random EPR collapse this
+      # gives ~50% success even when the protocol is correct. After the run
+      # cross-check Alice/Bob/Charlie raw results to verify correlation.
+      node: "Charlie"
+      outcome_key: "%3"
+      success_value: 0
