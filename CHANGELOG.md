@@ -1,8 +1,19 @@
 CHANGELOG
 =========
 
-Unreleased
-----------
+2026-12-17 (0.2.0)
+-------------------
+
+Attribution is given per entry as *(author, PR)*. Contributors in this
+release: @spoukke.
+
+### Added
+
+- **BQC-RSP, ping-pong and GHZ benchmarks** (`benchmark/bqc-rsp`,
+  `benchmark/ping-pong`, `benchmark/ghz`), with a GHZ correlation analyzer,
+  `examples/ghz`, and `run_benchmark.sh` / `plot_benchmark.sh` /
+  `analyze_benchmark.sh` covering every benchmark.
+  *(@spoukke, #2)*
 
 ### Changed
 
@@ -10,8 +21,10 @@ Unreleased
   from a fidelity reach exactly that fidelity (joint depolarizing channel);
   earlier releases made them noisier than configured, so simulated success
   rates were too low. The paper results are re-simulated with it.
+  *(@spoukke, #2)*
 - **qoala-mlir 0.1.1**: `make tools` and the Dockerfile fetch the 0.1.1
   release binaries, and `qoala-mlir >= 0.1.1` is now an explicit dependency.
+  *(@spoukke, #2)*
 
 ### Fixed
 
@@ -19,6 +32,7 @@ Unreleased
   and ping-pong plot scripts read the ESP and QMem analysis files at the
   absolute paths recorded in `compilator_manifest.json`, i.e. where the
   dataset was first compiled. They now resolve them inside the dataset folder.
+  *(@spoukke, #2)*
 
 2026-09-08 (0.1.0)
 -------------------
