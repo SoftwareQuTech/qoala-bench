@@ -92,7 +92,19 @@ def load_manifest(folder: str) -> dict | None:
     if not path.exists():
         return None
     with open(path) as f:
-        return json.load(f)
+        manifest = json.load(f)
+    # The manifest records absolute paths from where the dataset was first
+    # compiled. Re-root them inside ``folder`` so a moved or copied dataset
+    # reads its own analysis outputs, not files at the old location.
+    marker = "artifacts/compilator/"
+    for var in manifest.get("variants", []):
+        for src in var.get("sources", []):
+            for stage in src.get("stages", []):
+                opath = stage.get("output_path", "")
+                idx = opath.find(marker)
+                if idx >= 0:
+                    stage["output_path"] = str(Path(folder) / opath[idx:])
+    return manifest
 
 
 def _parse_analysis_value(path: str, tag: str) -> float | None:

@@ -53,7 +53,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 # qoala-opt / qoala-translate, from the qoala-mlir GitHub release.
-ARG QOALA_MLIR_VERSION=0.1.0
+ARG QOALA_MLIR_VERSION=0.1.1
 RUN curl -sSfL \
       "https://github.com/SoftwareQuTech/qoala-mlir/releases/download/v${QOALA_MLIR_VERSION}/qoala-mlir-${QOALA_MLIR_VERSION}-linux-x86_64.tgz" \
     | tar -xz -C /usr/local/bin \

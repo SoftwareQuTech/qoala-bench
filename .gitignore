@@ -35,6 +35,7 @@ report.xml
 .venv
 **results/
 **results_paper/
+**results_paper_v2/
 
 # Local NetSquid credentials for docker compose
 .env
