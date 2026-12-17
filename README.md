@@ -17,6 +17,8 @@ make install-dev          # or `make install` without the dev extras
 
 `qoala >= 2.1.0` is a hard requirement, not just a floor: `qoala_bench.simulation` sets `check_qubit_ancestry=True` on every node, which only exists from that release. Without it the simulator lets a local routine run on a qubit still holding an unrelated block's state, so any program where the compiler reuses a qubit slot — block reordering does from three rounds up — reports a success rate that is silently too low.
 
+`qoala >= 2.2.0` is needed to reproduce the published results: from that release, two-qubit gates configured from a fidelity use a joint depolarizing channel and reach exactly the configured fidelity. With 2.1.x the same configuration made two-qubit gates noisier than configured, so success rates come out lower.
+
 The `qoala-opt` and `qoala-translate` binaries from [qoala-mlir](https://softwarequtech.github.io/qoala-mlir/) must also be reachable. They are published as release artifacts, so there is no need to build the compiler from source:
 
 ```bash
@@ -326,7 +328,7 @@ The bundled benchmarks fall into four families. The **BQC** family covers five h
 
 ### Pre-computed results
 
-Running everything takes a long time, and the results reported in the paper are published as a dataset instead of being committed here: **[Data supporting the publication *A Multi-Level Compiler Pipeline for Qoala Quantum Internet Programs*](https://doi.org/10.4121/bcac962c-fa21-40c5-9908-44ea5ccaaa5a.v1)** (4TU.ResearchData, MIT-licensed). It holds the raw NetSquid output, the compiler intermediates (MLIR and iQoala), the compile-time measurements, the aggregated success-rate and duration tables, and the paper's figures. The folders are laid out exactly as [described below](#dataset-folder-structure), so `analyze` and the plotting scripts run against them unchanged.
+Running everything takes a long time, and the results reported in the paper are published as a dataset instead of being committed here: **[Data supporting the publication *A Multi-Level Compiler Pipeline for Qoala Quantum Internet Programs*](https://doi.org/10.4121/bcac962c-fa21-40c5-9908-44ea5ccaaa5a)** (4TU.ResearchData, MIT-licensed). It holds the raw NetSquid output, the compiler intermediates (MLIR and iQoala), the compile-time measurements, the aggregated success-rate and duration tables, and the paper's figures. The folders are laid out exactly as [described below](#dataset-folder-structure), so `analyze` and the plotting scripts run against them unchanged.
 
 ## Writing your own benchmark
 
@@ -434,8 +436,8 @@ If you use the published measurements rather than re-running the pipeline, pleas
                for Qoala Quantum Internet Programs''},
   year      = {2026},
   publisher = {4TU.ResearchData},
-  doi       = {10.4121/bcac962c-fa21-40c5-9908-44ea5ccaaa5a.v1},
-  url       = {https://doi.org/10.4121/bcac962c-fa21-40c5-9908-44ea5ccaaa5a.v1},
+  doi       = {10.4121/bcac962c-fa21-40c5-9908-44ea5ccaaa5a},
+  url       = {https://doi.org/10.4121/bcac962c-fa21-40c5-9908-44ea5ccaaa5a},
 }
 ```
 

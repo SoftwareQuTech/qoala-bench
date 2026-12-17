@@ -1,6 +1,25 @@
 CHANGELOG
 =========
 
+Unreleased
+----------
+
+### Changed
+
+- **Requires `qoala >= 2.2.0`.** That release makes two-qubit gates configured
+  from a fidelity reach exactly that fidelity (joint depolarizing channel);
+  earlier releases made them noisier than configured, so simulated success
+  rates were too low. The paper results are re-simulated with it.
+- **qoala-mlir 0.1.1**: `make tools` and the Dockerfile fetch the 0.1.1
+  release binaries, and `qoala-mlir >= 0.1.1` is now an explicit dependency.
+
+### Fixed
+
+- **Plots lost the ESP line for moved or copied datasets.** The bqc, bqc-rsp
+  and ping-pong plot scripts read the ESP and QMem analysis files at the
+  absolute paths recorded in `compilator_manifest.json`, i.e. where the
+  dataset was first compiled. They now resolve them inside the dataset folder.
+
 2026-09-08 (0.1.0)
 -------------------
 

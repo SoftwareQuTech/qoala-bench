@@ -29,7 +29,15 @@ def safe_mkdir(p: Path) -> None:
 
 
 def snapshot_environment(packages: Optional[list[str]] = None) -> Dict[str, object]:
-    packages = packages or ["netsquid", "qoala", "numpy", "pydantic", "pyyaml"]
+    packages = packages or [
+        "netsquid",
+        "qoala",
+        "qoala-mlir",
+        "euqalyptus",
+        "numpy",
+        "pydantic",
+        "pyyaml",
+    ]
     pkgs: Dict[str, Optional[str]] = {}
     for name in packages:
         try:

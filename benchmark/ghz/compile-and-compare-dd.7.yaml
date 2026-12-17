@@ -1,0 +1,232 @@
+version: 1
+
+name: "ghz-compile-and-compare"
+author: "Anonymous"
+metadata:
+  tags: ["ghz", "compilator", "compare"]
+  notes: >
+    GHZ chain of 7 nodes (Node0..Node6). Start node creates first EPR, each
+    middle node CNOTs incoming + outgoing EPR halves and forwards a one-bit
+    correction, end node applies the correction. With a perfect link all
+    measurements should be perfectly correlated (all 0 or all 1).
+
+params:
+  config_path: "benchmark/bqc/trapped-ions_delft1-denhaag2.json"
+
+  nodes:
+  - node_name: Node0
+    num_qubits: 3
+    inputs: {}
+
+  - node_name: Node1
+    num_qubits: 3
+    inputs: {}
+
+  - node_name: Node2
+    num_qubits: 3
+    inputs: {}
+
+  - node_name: Node3
+    num_qubits: 3
+    inputs: {}
+
+  - node_name: Node4
+    num_qubits: 3
+    inputs: {}
+
+  - node_name: Node5
+    num_qubits: 3
+    inputs: {}
+
+  - node_name: Node6
+    num_qubits: 1
+    inputs: {}
+
+  qstate_formalism: "DM"
+
+execution:
+  iterations: 10000
+  cpu_count: 11
+  on_failure: "stop"
+  store_logs: false
+  log_level: "INFO"
+
+pipeline:
+  compilator:
+    enabled: true
+    artifact_subdir: "compilator"
+    repeats: 1
+    on_failure: "stop"
+
+    python:
+      workdir: "."
+      venv_python:
+      extra_sys_path: []
+
+    variables:
+      n: 7
+      singular_comm_ops: true
+
+    python_sources:
+      - name: "Node0"
+        source_file: "ghz_start_node.py"
+        function: "ghz_start_node"
+        method: "compile"
+        method_args: ["Node1"]
+        method_kwargs:
+          singular_comm_ops: "{var:singular_comm_ops}"
+        result_tuple_index: 1
+        output_file: "{source_name}.hir.mlir"
+
+      - name: "Node1"
+        source_file: "ghz_middle_node.py"
+        function: "ghz_middle_node"
+        method: "compile"
+        method_args: ["Node0", "Node2"]
+        method_kwargs:
+          singular_comm_ops: "{var:singular_comm_ops}"
+        result_tuple_index: 1
+        output_file: "{source_name}.hir.mlir"
+
+      - name: "Node2"
+        source_file: "ghz_middle_node.py"
+        function: "ghz_middle_node"
+        method: "compile"
+        method_args: ["Node1", "Node3"]
+        method_kwargs:
+          singular_comm_ops: "{var:singular_comm_ops}"
+        result_tuple_index: 1
+        output_file: "{source_name}.hir.mlir"
+
+      - name: "Node3"
+        source_file: "ghz_middle_node.py"
+        function: "ghz_middle_node"
+        method: "compile"
+        method_args: ["Node2", "Node4"]
+        method_kwargs:
+          singular_comm_ops: "{var:singular_comm_ops}"
+        result_tuple_index: 1
+        output_file: "{source_name}.hir.mlir"
+
+      - name: "Node4"
+        source_file: "ghz_middle_node.py"
+        function: "ghz_middle_node"
+        method: "compile"
+        method_args: ["Node3", "Node5"]
+        method_kwargs:
+          singular_comm_ops: "{var:singular_comm_ops}"
+        result_tuple_index: 1
+        output_file: "{source_name}.hir.mlir"
+
+      - name: "Node5"
+        source_file: "ghz_middle_node.py"
+        function: "ghz_middle_node"
+        method: "compile"
+        method_args: ["Node4", "Node6"]
+        method_kwargs:
+          singular_comm_ops: "{var:singular_comm_ops}"
+        result_tuple_index: 1
+        output_file: "{source_name}.hir.mlir"
+
+      - name: "Node6"
+        source_file: "ghz_end_node.py"
+        function: "ghz_end_node"
+        method: "compile"
+        method_args: ["Node5"]
+        method_kwargs:
+          singular_comm_ops: "{var:singular_comm_ops}"
+        result_tuple_index: 1
+        output_file: "{source_name}.hir.mlir"
+
+    tools:
+      optimizer:
+        bin: "qoala-opt"
+        base_flags: []
+
+      translator:
+        bin: "qoala-translate"
+        base_flags: []
+        flags: []
+
+    variants:
+    - name: "ghz"
+      optimizer_passes:
+      - name: "step1_hir_to_mir"
+        flags: ["--lower-qoala-hir-to-mir"]
+        output_file: "{source_name}.1.mir.mlir"
+
+      - name: "step2_mir_to_lir"
+        flags: ["--lower-qoala-mir-to-lir"]
+        output_file: "{source_name}.2.lir.mlir"
+
+      - name: "step4_opt"
+        flags: ["--qoalahost-reorder-blocks"]
+        output_file: "{source_name}.4.opt.lir.mlir"
+
+      - name: step_esp_unopt
+        depends_on: step2_mir_to_lir
+        flags:
+        - --qoalahost-show-analysis-esp
+        - --qoala-opt-single-gate-duration={json:single_gate_duration}
+        - --qoala-opt-single-gate-error={json:single_gate_error}
+        - --qoala-opt-two-gate-duration={json:two_gate_duration}
+        - --qoala-opt-dual-gate-error={json:two_gate_error}
+        - --qoala-opt-latency={json:latency}
+        - --qoala-opt-link-duration={json:link_duration}
+        - --qoala-opt-host-instr-time={json:host_instr_time}
+        - --qoala-opt-host-peer-latency={json:host_peer_latency}
+        - --qoala-opt-qnos-instr-time={json:qnos_instr_time}
+        - --qoala-opt-qubit-lifetime={json:t2}
+        output_file: '{source_name}.esp.unopt.txt'
+      - name: step_qmem_unopt
+        depends_on: step2_mir_to_lir
+        flags:
+        - --qoalahost-show-analysis-qmem-eff
+        output_file: '{source_name}.qmem_eff.unopt.txt'
+      - name: step_esp_opt
+        depends_on: step4_opt
+        flags:
+        - --qoalahost-show-analysis-esp
+        - --qoala-opt-single-gate-duration={json:single_gate_duration}
+        - --qoala-opt-single-gate-error={json:single_gate_error}
+        - --qoala-opt-two-gate-duration={json:two_gate_duration}
+        - --qoala-opt-dual-gate-error={json:two_gate_error}
+        - --qoala-opt-latency={json:latency}
+        - --qoala-opt-link-duration={json:link_duration}
+        - --qoala-opt-host-instr-time={json:host_instr_time}
+        - --qoala-opt-host-peer-latency={json:host_peer_latency}
+        - --qoala-opt-qnos-instr-time={json:qnos_instr_time}
+        - --qoala-opt-qubit-lifetime={json:t2}
+        output_file: '{source_name}.esp.opt.txt'
+      - name: step_qmem_opt
+        depends_on: step4_opt
+        flags:
+        - --qoalahost-show-analysis-qmem-eff
+        output_file: '{source_name}.qmem_eff.opt.txt'
+
+      program_variants:
+      - name: "unoptimized"
+        input_pass: "step2_mir_to_lir"
+        flags: ["--mlir-to-iqoala"]
+        output_file: "{source_name}.unoptimized.iqoala"
+
+      - name: "optimized"
+        input_pass: "step4_opt"
+        flags: ["--mlir-to-iqoala"]
+        output_file: "{source_name}.optimized.iqoala"
+
+  generator:
+    type: "compare"
+    params:
+      programs:
+      - label: "unoptimized"
+        program_variant: "unoptimized"
+      - label: "optimized"
+        program_variant: "optimized"
+
+  analyzer:
+    type: "ghz_correlation"
+    params:
+      mode: "all_equal"
+      # If omitted, the analyzer uses every node found in app_results.
+      nodes: ['Node0', 'Node1', 'Node2', 'Node3', 'Node4', 'Node5', 'Node6']

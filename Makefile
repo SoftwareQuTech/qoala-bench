@@ -12,7 +12,7 @@ PIP_FLAGS          = --extra-index-url=https://${NETSQUIDPYPI_USER}:${NETSQUIDPY
 
 # qoala-opt / qoala-translate are consumed as release artifacts of qoala-mlir
 # rather than built from source. `make tools` drops them in ${TOOLS_DIR}.
-QOALA_MLIR_VERSION = 0.1.0
+QOALA_MLIR_VERSION = 0.1.1
 QOALA_MLIR_URL     = https://github.com/SoftwareQuTech/qoala-mlir/releases/download/v$(QOALA_MLIR_VERSION)/qoala-mlir-$(QOALA_MLIR_VERSION)-linux-x86_64.tgz
 TOOLS_DIR          = .tools/bin
 
